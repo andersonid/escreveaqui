@@ -36,7 +36,7 @@ export default function NicknameDialog({ open, onConfirm }: NicknameDialogProps)
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-white">
       <form
         onSubmit={handleSubmit}
         className="mx-4 w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-lg space-y-4"

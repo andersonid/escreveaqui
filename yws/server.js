@@ -13,7 +13,8 @@ const DATABASE_URL = process.env.DATABASE_URL || ''
 const HOST = process.env.HOST || '::'
 const PORT = parseInt(process.env.PORT || '1234', 10)
 const SAVE_DEBOUNCE_MS = parseInt(process.env.SAVE_DEBOUNCE_MS || '3000', 10)
-const VERSION = '1.4.0'
+const VERSION = '1.5.0'
+const ROOM_GRACE_MS = 30_000
 
 const MSG_SYNC = 0
 const MSG_AWARENESS = 1
@@ -34,6 +35,7 @@ class Room {
     this.lastSavedContent = null
     this.lastEditorName = null
     this.lastEditorIp = null
+    this._flushTimer = null
 
     this.awareness.on('update', ({ added, updated, removed }, conn) => {
       const changedClients = added.concat(updated, removed)
@@ -120,6 +122,10 @@ class Room {
   }
 
   addConn(conn) {
+    if (this._flushTimer) {
+      clearTimeout(this._flushTimer)
+      this._flushTimer = null
+    }
     this.conns.set(conn, new Set())
     const encoder = encoding.createEncoder()
     encoding.writeVarUint(encoder, MSG_SYNC)
@@ -152,11 +158,22 @@ class Room {
       )
     }
     if (this.conns.size === 0) {
-      this._flush()
+      this._scheduleFlush()
     }
   }
 
+  _scheduleFlush() {
+    if (this._flushTimer) clearTimeout(this._flushTimer)
+    this._flushTimer = setTimeout(() => {
+      this._flushTimer = null
+      if (this.conns.size === 0) {
+        this._flush()
+      }
+    }, ROOM_GRACE_MS)
+  }
+
   async _flush() {
+    if (this.conns.size > 0) return
     if (saveTimers.has(this.name)) {
       clearTimeout(saveTimers.get(this.name))
       saveTimers.delete(this.name)
@@ -166,10 +183,14 @@ class Room {
       clientIp: this.lastEditorIp,
       authorName: this.lastEditorName,
     })
+    if (this.conns.size > 0) return
+    if (docs.get(this.name) === this) {
+      docs.delete(this.name)
+      roomTokens.delete(this.name)
+    }
     this.doc.destroy()
     this.awareness.destroy()
-    docs.delete(this.name)
-    roomTokens.delete(this.name)
+    console.log(`[room] ${this.name}: room destruída após grace period`)
   }
 
   onMessage(conn, data) {

@@ -96,6 +96,27 @@ const WS_BASE_URL =
   import.meta.env.VITE_YWS_URL ??
   `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/ws`
 
+const REMOTE_DING_DEBOUNCE_MS = 20_000
+
+function playDing() {
+  try {
+    const ctx = new AudioContext()
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+    osc.frequency.setValueAtTime(880, ctx.currentTime)
+    osc.type = "sine"
+    gain.gain.setValueAtTime(0.25, ctx.currentTime)
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4)
+    osc.start(ctx.currentTime)
+    osc.stop(ctx.currentTime + 0.4)
+    setTimeout(() => ctx.close(), 600)
+  } catch {
+    // AudioContext indisponível
+  }
+}
+
 interface CollaborativeEditorProps {
   slug: string
   token?: string
@@ -190,6 +211,19 @@ export default function CollaborativeEditor({
 
     ytext.observe(() => {
       onContentChangeRef.current?.(ytext.toString())
+    })
+
+    let dingReady = false
+    let dingTimer: ReturnType<typeof setTimeout> | null = null
+    setTimeout(() => { dingReady = true }, 3000)
+
+    ydoc.on("afterTransaction", (txn: Y.Transaction) => {
+      if (!dingReady || txn.local || txn.changed.size === 0) return
+      if (dingTimer) clearTimeout(dingTimer)
+      dingTimer = setTimeout(() => {
+        playDing()
+        dingTimer = null
+      }, REMOTE_DING_DEBOUNCE_MS)
     })
 
     const undoManager = new Y.UndoManager(ytext)

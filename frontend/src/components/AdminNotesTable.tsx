@@ -30,6 +30,7 @@ const COLUMNS: Column[] = [
   { key: "slug", label: "Slug", className: "min-w-[120px]" },
   { key: "createdAt", label: "Criada" },
   { key: "updatedAt", label: "Última edição" },
+  { key: "lastAuthorName", label: "Autor" },
   { key: "createdClientIp", label: "IP criação" },
   { key: "lastClientIp", label: "IP última edição" },
   { key: "ttlMinutes", label: "Prazo (TTL)" },
@@ -243,6 +244,9 @@ export default function AdminNotesTable({ notes, loading, onEdit, onDelete }: Pr
                     </td>
                     <td className="py-2 px-3 whitespace-nowrap">
                       {formatDateTime(note.updatedAt)}
+                    </td>
+                    <td className="py-2 px-3 text-xs">
+                      {note.lastAuthorName ?? <span className="text-muted-foreground">—</span>}
                     </td>
                     <td className="py-2 px-3 font-mono text-xs">
                       {note.createdClientIp ?? "—"}

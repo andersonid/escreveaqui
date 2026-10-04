@@ -72,7 +72,8 @@ public class NotaController {
                 Boolean.TRUE.equals(request.configureExpiration()),
                 request.accessToken(),
                 token,
-                clientIpResolver.resolve(httpRequest)
+                clientIpResolver.resolve(httpRequest),
+                request.authorName()
         );
         return ResponseEntity.noContent().build();
     }

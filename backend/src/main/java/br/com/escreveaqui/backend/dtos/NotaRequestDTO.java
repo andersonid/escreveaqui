@@ -10,5 +10,7 @@ public record NotaRequestDTO(
         Boolean configureExpiration,
         /** Vazio remove proteção; null não altera senha; 4–64 caracteres define ou troca senha. */
         @Pattern(regexp = "^$|^.{4,64}$", message = "Token deve ter entre 4 e 64 caracteres")
-        String accessToken
+        String accessToken,
+        @Size(max = 100, message = "Nome do autor não pode exceder 100 caracteres")
+        String authorName
 ) {}

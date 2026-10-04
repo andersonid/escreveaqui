@@ -99,6 +99,7 @@ const WS_BASE_URL =
 interface CollaborativeEditorProps {
   slug: string
   token?: string
+  nickname?: string
   readOnly?: boolean
   placeholder?: string
   autoFocus?: boolean
@@ -110,6 +111,7 @@ interface CollaborativeEditorProps {
 export default function CollaborativeEditor({
   slug,
   token,
+  nickname,
   readOnly = false,
   placeholder = "",
   autoFocus = false,
@@ -157,7 +159,7 @@ export default function CollaborativeEditor({
 
     const userColor = USER_COLORS[Math.floor(Math.random() * USER_COLORS.length)]
     provider.awareness.setLocalStateField("user", {
-      name: "Autor " + Math.floor(Math.random() * 100),
+      name: nickname || "Anônimo",
       color: userColor.color,
       colorLight: userColor.light,
     })
@@ -214,7 +216,7 @@ export default function CollaborativeEditor({
     if (autoFocus) {
       requestAnimationFrame(() => view.focus())
     }
-  }, [slug, token, readOnly, placeholder, autoFocus])
+  }, [slug, token, nickname, readOnly, placeholder, autoFocus])
 
   useEffect(() => {
     setup()

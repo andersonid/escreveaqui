@@ -10,6 +10,7 @@ public record AdminNoteListItemDTO(
         OffsetDateTime updatedAt,
         String createdClientIp,
         String lastClientIp,
+        String lastAuthorName,
         Long ttlMinutes,
         OffsetDateTime expiresAt,
         boolean isProtected,

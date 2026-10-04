@@ -4,6 +4,7 @@ import { Lock } from "lucide-react"
 import CodeEditor from "@/components/CodeEditor"
 import CollaborativeEditor from "@/components/CollaborativeEditor"
 import PresenceBadge from "@/components/PresenceBadge"
+import NicknameDialog, { getNickname } from "@/components/NicknameDialog"
 import { notaService } from "@/services/notaService"
 import NoteSettings, { ttlMinutesFromParts, type NoteSettingsState } from "@/components/NoteSettings"
 import NoteAttachments from "@/components/NoteAttachments"
@@ -37,6 +38,8 @@ export default function Editor() {
   const [allowNewOnSlug, setAllowNewOnSlug] = useState(false)
   const [useCollab, setUseCollab] = useState(true)
   const [onlineCount, setOnlineCount] = useState(0)
+  const [nickname, setNickname] = useState<string | null>(getNickname())
+  const [showNicknameDialog, setShowNicknameDialog] = useState(false)
 
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const settingsRef = useRef({ ttlMinutes: null as number | null, accessToken: undefined as string | undefined })
@@ -264,6 +267,12 @@ export default function Editor() {
   }
 
   useEffect(() => {
+    if (loaded && !needsAuth && !noteExpired && !nickname) {
+      setShowNicknameDialog(true)
+    }
+  }, [loaded, needsAuth, noteExpired, nickname])
+
+  useEffect(() => {
     const titleText = slug.substring(0, 10)
     document.title = titleText ? `${titleText} | escreveaqui` : "escreveaqui"
   }, [slug])
@@ -306,11 +315,20 @@ export default function Editor() {
 
       {showEditor && onlineCount > 0 && <PresenceBadge count={onlineCount} />}
 
+      <NicknameDialog
+        open={showNicknameDialog}
+        onConfirm={(name) => {
+          setNickname(name)
+          setShowNicknameDialog(false)
+        }}
+      />
+
       <div className="absolute inset-0 pt-14">
         {showEditor && useCollab ? (
           <CollaborativeEditor
             slug={slug}
             token={accessToken}
+            nickname={nickname ?? undefined}
             readOnly={readOnly}
             placeholder={`Escrevendo em: ${slug}`}
             autoFocus

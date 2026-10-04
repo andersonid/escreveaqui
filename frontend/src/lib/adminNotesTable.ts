@@ -5,6 +5,7 @@ export type SortKey =
   | "slug"
   | "createdAt"
   | "updatedAt"
+  | "lastAuthorName"
   | "createdClientIp"
   | "lastClientIp"
   | "ttlMinutes"
@@ -23,6 +24,7 @@ export type ExpirationFilter = "all" | "none" | "active" | "expired"
 export function buildNoteSearchText(note: AdminNote): string {
   const parts = [
     note.slug,
+    note.lastAuthorName,
     note.createdClientIp,
     note.lastClientIp,
     formatDateTime(note.createdAt),
@@ -54,6 +56,8 @@ function sortValue(note: AdminNote, key: SortKey): string | number | boolean {
       return new Date(note.createdAt).getTime()
     case "updatedAt":
       return new Date(note.updatedAt).getTime()
+    case "lastAuthorName":
+      return note.lastAuthorName ?? ""
     case "createdClientIp":
       return note.createdClientIp ?? ""
     case "lastClientIp":

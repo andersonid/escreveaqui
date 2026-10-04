@@ -5,6 +5,7 @@ export interface AdminNote {
   updatedAt: string
   createdClientIp: string | null
   lastClientIp: string | null
+  lastAuthorName: string | null
   ttlMinutes: number | null
   expiresAt: string | null
   isProtected: boolean

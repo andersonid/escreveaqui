@@ -51,7 +51,8 @@ public class UpsertNotaService {
             boolean configureExpiration,
             String accessToken,
             String token,
-            String clientIp
+            String clientIp,
+            String authorName
     ) {
         String safeSlug = makeSlug(slug);
 
@@ -69,6 +70,10 @@ public class UpsertNotaService {
                 nota.setCreatedClientIp(clientIp);
             }
             nota.setLastClientIp(clientIp);
+        }
+
+        if (authorName != null && !authorName.isBlank()) {
+            nota.setLastAuthorName(authorName.trim());
         }
 
         if (!isNew && nota.isProtected() && !isTokenValid(token, nota.getAccessTokenHash())) {

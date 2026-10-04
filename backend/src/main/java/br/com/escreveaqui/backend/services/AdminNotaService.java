@@ -85,6 +85,7 @@ public class AdminNotaService {
                 nota.getUpdatedAt(),
                 nota.getCreatedClientIp(),
                 nota.getLastClientIp(),
+                nota.getLastAuthorName(),
                 nota.getTtlMinutes(),
                 nota.getExpiresAt(),
                 nota.isProtected(),

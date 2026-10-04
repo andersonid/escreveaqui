@@ -55,6 +55,9 @@ public class Nota {
     @Column(nullable = true, length = 45)
     private String lastClientIp;
 
+    @Column(nullable = true, length = 100)
+    private String lastAuthorName;
+
     @OneToMany(mappedBy = "nota", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private List<Attachment> attachments = new ArrayList<>();

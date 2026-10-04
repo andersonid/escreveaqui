@@ -13,7 +13,7 @@ const DATABASE_URL = process.env.DATABASE_URL || ''
 const HOST = process.env.HOST || '::'
 const PORT = parseInt(process.env.PORT || '1234', 10)
 const SAVE_DEBOUNCE_MS = parseInt(process.env.SAVE_DEBOUNCE_MS || '3000', 10)
-const VERSION = '1.3.0'
+const VERSION = '1.4.0'
 
 const MSG_SYNC = 0
 const MSG_AWARENESS = 1
@@ -21,6 +21,7 @@ const MSG_AWARENESS = 1
 const docs = new Map()
 const saveTimers = new Map()
 const roomTokens = new Map()
+const connMeta = new WeakMap()
 
 class Room {
   constructor(name) {
@@ -31,6 +32,8 @@ class Room {
     this.loaded = false
     this._loadPromise = null
     this.lastSavedContent = null
+    this.lastEditorName = null
+    this.lastEditorIp = null
 
     this.awareness.on('update', ({ added, updated, removed }, conn) => {
       const changedClients = added.concat(updated, removed)
@@ -108,7 +111,10 @@ class Room {
         saveTimers.delete(this.name)
         const text = this.doc.getText('content').toString()
         this.lastSavedContent = text
-        saveNoteContent(this.name, text)
+        saveNoteContent(this.name, text, {
+          clientIp: this.lastEditorIp,
+          authorName: this.lastEditorName,
+        })
       }, SAVE_DEBOUNCE_MS)
     )
   }
@@ -156,7 +162,10 @@ class Room {
       saveTimers.delete(this.name)
     }
     const text = this.doc.getText('content').toString()
-    await saveNoteContent(this.name, text)
+    await saveNoteContent(this.name, text, {
+      clientIp: this.lastEditorIp,
+      authorName: this.lastEditorName,
+    })
     this.doc.destroy()
     this.awareness.destroy()
     docs.delete(this.name)
@@ -172,7 +181,24 @@ class Room {
           {
             const encoder = encoding.createEncoder()
             encoding.writeVarUint(encoder, MSG_SYNC)
+            const beforeClock = this.doc.store.clients.size
             syncProtocol.readSyncMessage(decoder, encoder, this.doc, conn)
+            if (this.doc.store.clients.size !== beforeClock || true) {
+              const meta = connMeta.get(conn)
+              if (meta) {
+                this.lastEditorIp = meta.ip
+                const controlledIDs = this.conns.get(conn)
+                if (controlledIDs) {
+                  for (const clientId of controlledIDs) {
+                    const state = this.awareness.getStates().get(clientId)
+                    if (state?.user?.name) {
+                      this.lastEditorName = state.user.name
+                      break
+                    }
+                  }
+                }
+              }
+            }
             if (encoding.length(encoder) > 1) {
               send(conn, encoding.toUint8Array(encoder))
             }
@@ -222,14 +248,17 @@ async function fetchNoteContent(slug, token) {
   return data.content ?? ''
 }
 
-async function saveNoteContent(slug, content) {
+async function saveNoteContent(slug, content, { clientIp, authorName } = {}) {
   const token = roomTokens.get(slug)
   const headers = { 'Content-Type': 'application/json' }
   if (token) headers['X-Note-Token'] = token
+  if (clientIp) headers['X-Forwarded-For'] = clientIp
+  const body = { content }
+  if (authorName) body.authorName = authorName
   try {
     await fetch(
       `${BACKEND_URL}/api/v1/notes/${encodeURIComponent(slug)}`,
-      { method: 'PUT', headers, body: JSON.stringify({ content }) }
+      { method: 'PUT', headers, body: JSON.stringify(body) }
     )
   } catch (err) {
     console.error(`[save] ${slug}: ${err.message}`)
@@ -315,11 +344,15 @@ server.on('upgrade', async (req, socket, head) => {
     }
   }
 
+  const forwarded = req.headers['x-forwarded-for']
+  const realIp = forwarded ? forwarded.split(',')[0].trim() : req.socket.remoteAddress
+
   wss.handleUpgrade(req, socket, head, async (ws) => {
+    connMeta.set(ws, { ip: realIp })
     const room = getOrCreateRoom(slug)
     await room.load()
     room.addConn(ws)
-    console.log(`[ws] ${slug}: conexão aberta (total: ${room.conns.size})`)
+    console.log(`[ws] ${slug}: conexão aberta (total: ${room.conns.size}, ip: ${realIp})`)
 
     ws.on('message', (data) => room.onMessage(ws, data))
     ws.on('close', () => {

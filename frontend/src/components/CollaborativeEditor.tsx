@@ -150,6 +150,8 @@ export default function CollaborativeEditor({
   onContentChangeRef.current = onContentChange
   const onPresenceChangeRef = useRef(onPresenceChange)
   onPresenceChangeRef.current = onPresenceChange
+  const nicknameRef = useRef(nickname)
+  nicknameRef.current = nickname
 
   const readOnlyComp = useRef(new Compartment())
   const editableComp = useRef(new Compartment())
@@ -180,7 +182,7 @@ export default function CollaborativeEditor({
 
     const userColor = USER_COLORS[Math.floor(Math.random() * USER_COLORS.length)]
     provider.awareness.setLocalStateField("user", {
-      name: nickname || "Anônimo",
+      name: nicknameRef.current || "Anônimo",
       color: userColor.color,
       colorLight: userColor.light,
     })
@@ -250,7 +252,7 @@ export default function CollaborativeEditor({
     if (autoFocus) {
       requestAnimationFrame(() => view.focus())
     }
-  }, [slug, token, nickname, readOnly, placeholder, autoFocus])
+  }, [slug, token, readOnly, placeholder, autoFocus])
 
   useEffect(() => {
     setup()
@@ -263,6 +265,18 @@ export default function CollaborativeEditor({
       ydocRef.current = null
     }
   }, [setup])
+
+  useEffect(() => {
+    const provider = providerRef.current
+    if (!provider || !nickname) return
+    const current = provider.awareness.getLocalState()?.user
+    if (current && current.name !== nickname) {
+      provider.awareness.setLocalStateField("user", {
+        ...current,
+        name: nickname,
+      })
+    }
+  }, [nickname])
 
   useEffect(() => {
     const view = viewRef.current

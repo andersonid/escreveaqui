@@ -36,10 +36,10 @@ export default function NicknameDialog({ open, onConfirm }: NicknameDialogProps)
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-white">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
       <form
         onSubmit={handleSubmit}
-        className="mx-4 w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-lg space-y-4"
+        className="mx-4 w-full max-w-sm rounded-xl border border-border bg-white p-6 shadow-lg space-y-4"
       >
         <div className="space-y-1">
           <h2 className="text-lg font-semibold text-foreground">

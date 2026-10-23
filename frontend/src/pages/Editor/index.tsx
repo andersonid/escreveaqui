@@ -4,7 +4,7 @@ import { Lock } from "lucide-react"
 import CodeEditor from "@/components/CodeEditor"
 import CollaborativeEditor from "@/components/CollaborativeEditor"
 import PresenceBadge from "@/components/PresenceBadge"
-import NicknameDialog, { getNickname } from "@/components/NicknameDialog"
+import NicknameDialog, { getNickname, setNickname as persistNickname } from "@/components/NicknameDialog"
 import { notaService } from "@/services/notaService"
 import NoteSettings, { ttlMinutesFromParts, type NoteSettingsState } from "@/components/NoteSettings"
 import NoteAttachments from "@/components/NoteAttachments"
@@ -266,6 +266,11 @@ export default function Editor() {
     )
   }
 
+  const handleNicknameChange = (name: string) => {
+    persistNickname(name)
+    setNickname(name)
+  }
+
   useEffect(() => {
     if (loaded && !needsAuth && !noteExpired && !nickname) {
       setShowNicknameDialog(true)
@@ -291,6 +296,8 @@ export default function Editor() {
         initialProtected={noteMeta.isProtected}
         expiresAt={noteMeta.expiresAt}
         disabled={noteExpired && !allowNewOnSlug}
+        initialNickname={nickname}
+        onNicknameChange={handleNicknameChange}
         onApply={handleSettingsApply}
       />
 

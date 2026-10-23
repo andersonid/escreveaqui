@@ -29,6 +29,8 @@ interface NoteSettingsProps {
   initialProtected: boolean
   expiresAt: string | null
   disabled?: boolean
+  initialNickname?: string | null
+  onNicknameChange?: (nickname: string) => void
   onApply: (settings: NoteSettingsState) => Promise<void>
 }
 
@@ -109,12 +111,30 @@ function validateSettings(
   return null
 }
 
+function hasNoteSettingsChanged(
+  settings: NoteSettingsState,
+  initialTtlMinutes: number | null,
+  initialProtected: boolean
+): boolean {
+  const initial = partsFromTtlMinutes(initialTtlMinutes)
+  if (settings.protectionEnabled !== initialProtected) return true
+  if (settings.accessPassword.trim().length > 0) return true
+  if (settings.expirationEnabled !== initial.expirationEnabled) return true
+  if (settings.expirationEnabled) {
+    if (settings.ttlValue !== initial.ttlValue) return true
+    if (settings.ttlUnit !== initial.ttlUnit) return true
+  }
+  return false
+}
+
 export default function NoteSettings({
   slug,
   initialTtlMinutes,
   initialProtected,
   expiresAt,
   disabled = false,
+  initialNickname = null,
+  onNicknameChange,
   onApply,
 }: NoteSettingsProps) {
   const [open, setOpen] = useState(false)
@@ -128,6 +148,7 @@ export default function NoteSettings({
   const [protectionEnabled, setProtectionEnabled] = useState(initialProtected)
   const [accessPassword, setAccessPassword] = useState("")
   const [accessPasswordConfirm, setAccessPasswordConfirm] = useState("")
+  const [nicknameValue, setNicknameValue] = useState(initialNickname ?? "")
 
   const resetForm = () => {
     const parts = partsFromTtlMinutes(initialTtlMinutes)
@@ -137,6 +158,7 @@ export default function NoteSettings({
     setProtectionEnabled(initialProtected)
     setAccessPassword("")
     setAccessPasswordConfirm("")
+    setNicknameValue(initialNickname ?? "")
     setError(null)
     setSuccess(false)
   }
@@ -170,12 +192,25 @@ export default function NoteSettings({
       return
     }
 
+    const trimmedNickname = nicknameValue.trim()
+    const nicknameChanged = trimmedNickname !== (initialNickname ?? "").trim()
+    if (nicknameChanged && trimmedNickname.length < 1) {
+      setError("O nome de exibição não pode ficar vazio.")
+      setSuccess(false)
+      return
+    }
+
     setSaving(true)
     setError(null)
     setSuccess(false)
 
     try {
-      await onApply(settings)
+      if (nicknameChanged) {
+        onNicknameChange?.(trimmedNickname)
+      }
+      if (hasNoteSettingsChanged(settings, initialTtlMinutes, initialProtected)) {
+        await onApply(settings)
+      }
       setSuccess(true)
       setAccessPassword("")
       setAccessPasswordConfirm("")
@@ -200,7 +235,7 @@ export default function NoteSettings({
           size="icon"
           disabled={disabled}
           className="fixed top-3 left-3 z-20 bg-background/80 backdrop-blur border shadow-sm"
-          title="Configurações da nota"
+          title="Configurações"
         >
           <Settings className="h-4 w-4" />
         </Button>
@@ -325,6 +360,24 @@ export default function NoteSettings({
                 preciso digitá-la de novo.
               </p>
             )}
+          </section>
+
+          <section className="space-y-3">
+            <div>
+              <p className="text-sm font-medium">Nome de exibição</p>
+              <p className="text-xs text-muted-foreground">
+                Como outros editores te veem nesta nota, em tempo real
+              </p>
+            </div>
+            <Input
+              type="text"
+              value={nicknameValue}
+              onChange={(e) => setNicknameValue(e.target.value)}
+              placeholder="Nome ou apelido"
+              maxLength={50}
+              disabled={saving}
+              autoComplete="off"
+            />
           </section>
 
           {error && (
